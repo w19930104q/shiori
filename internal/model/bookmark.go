@@ -13,6 +13,7 @@ type Bookmark struct {
 	Excerpt    string `db:"excerpt"`
 	Author     string `db:"author"`
 	Public     int    `db:"public"`
+	OwnerID    *DBID  `db:"owner_id" json:"owner_id,omitempty"`
 	CreatedAt  string `db:"created_at"`
 	ModifiedAt string `db:"modified_at"`
 	Content    string `db:"content" json:"-"`

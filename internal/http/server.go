@@ -66,6 +66,34 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 		globalMiddleware...,
 	))
 
+	// Public share routes. These intentionally do not run the authentication
+	// middleware: authorization is performed by the share token, expiry, revocation
+	// state and optional password cookie inside the share handlers/domain.
+	publicShareMiddleware := []model.HttpMiddleware{middleware.NewRequestIDMiddleware(deps)}
+	if cfg.Http.AccessLog {
+		publicShareMiddleware = append(publicShareMiddleware, middleware.NewLoggingMiddleware())
+	}
+	registerPublicShareRoutes := func(prefix string) {
+		s.mux.HandleFunc("GET "+prefix+"{token}", ToHTTPHandler(deps,
+			handlers.HandlePublicSharePage,
+			publicShareMiddleware...,
+		))
+		s.mux.HandleFunc("POST "+prefix+"{token}/unlock", ToHTTPHandler(deps,
+			handlers.HandlePublicShareUnlock,
+			publicShareMiddleware...,
+		))
+		s.mux.HandleFunc("GET "+prefix+"{token}/content", ToHTTPHandler(deps,
+			handlers.HandlePublicShareContent,
+			publicShareMiddleware...,
+		))
+		s.mux.HandleFunc("GET "+prefix+"{token}/archive/file/{path...}", ToHTTPHandler(deps,
+			handlers.HandlePublicShareArchiveFile,
+			publicShareMiddleware...,
+		))
+	}
+	registerPublicShareRoutes(cfg.Http.RootPath + "s/")
+	registerPublicShareRoutes(cfg.Http.RootPath + "share/")
+
 	// Bookmark routes
 	s.mux.HandleFunc("GET /bookmark/{id}/content", ToHTTPHandler(deps, handlers.HandleBookmarkContent, globalMiddleware...))
 	s.mux.HandleFunc("GET /bookmark/{id}/archive", ToHTTPHandler(deps, handlers.HandleBookmarkArchive, globalMiddleware...))
@@ -231,6 +259,41 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 	))
 	s.mux.HandleFunc("DELETE /api/v1/bookmarks/{id}/tags", ToHTTPHandler(deps,
 		api_v1.HandleRemoveTagFromBookmark,
+		globalMiddleware...,
+	))
+
+	// Bookmark shares
+	s.mux.HandleFunc("POST /api/v1/bookmarks/{id}/shares", ToHTTPHandler(deps,
+		api_v1.HandleCreateBookmarkShare,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/shares", ToHTTPHandler(deps,
+		api_v1.HandleListBookmarkShares,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("DELETE /api/v1/bookmarks/{id}/shares/{shareId}", ToHTTPHandler(deps,
+		api_v1.HandleRevokeBookmarkShare,
+		globalMiddleware...,
+	))
+	// Singular aliases for callers that prefer /share over /shares.
+	s.mux.HandleFunc("POST /api/v1/bookmarks/{id}/share", ToHTTPHandler(deps,
+		api_v1.HandleCreateBookmarkShare,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/share", ToHTTPHandler(deps,
+		api_v1.HandleListBookmarkShares,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("DELETE /api/v1/bookmarks/{id}/share/{shareId}", ToHTTPHandler(deps,
+		api_v1.HandleRevokeBookmarkShare,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("GET /api/v1/shares", ToHTTPHandler(deps,
+		api_v1.HandleListShares,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("DELETE /api/v1/shares/{id}", ToHTTPHandler(deps,
+		api_v1.HandleRevokeShare,
 		globalMiddleware...,
 	))
 

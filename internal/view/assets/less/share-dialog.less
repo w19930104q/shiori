@@ -1,0 +1,226 @@
+.share-dialog-overlay {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: fixed;
+	inset: 0;
+	z-index: 10002;
+	padding: 20px;
+	background-color: rgba(0, 0, 0, 0.6);
+
+	.share-dialog {
+		display: flex;
+		flex-direction: column;
+		width: min(720px, 100%);
+		max-height: 90vh;
+		overflow: auto;
+		background-color: var(--contentBg);
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		color: var(--color);
+		box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+	}
+
+	.share-dialog-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 20px;
+		background-color: var(--dialogHeaderBg, #292929);
+		color: var(--colorDialogHeader, #fff);
+		border-bottom: 1px solid var(--border);
+		border-radius: 12px 12px 0 0;
+
+		h2 {
+			margin: 0;
+			font-size: 1.05em;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+
+		.share-dialog-close {
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font-size: 28px;
+			line-height: 1;
+			cursor: pointer;
+			padding: 0 4px;
+		}
+	}
+
+	.share-dialog-bookmark {
+		margin: 0;
+		padding: 14px 20px 0;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+		color: var(--color);
+	}
+
+	.share-create-panel {
+		display: grid;
+		gap: 12px;
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.share-field {
+		display: grid;
+		gap: 6px;
+		font-size: 0.9em;
+		font-weight: 600;
+		color: var(--color);
+
+		input,
+		select {
+			width: 100%;
+			padding: 9px 10px;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background-color: var(--bg);
+			color: var(--color);
+			font-size: 1em;
+		}
+	}
+
+	.share-primary-button,
+	.share-copy-button {
+		border: 0;
+		border-radius: 8px;
+		background-color: var(--main);
+		color: #fff;
+		padding: 10px 14px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.share-primary-button:disabled {
+		opacity: 0.6;
+		cursor: wait;
+	}
+
+	.share-error {
+		margin: 0;
+		color: var(--errorColor, #dc2626);
+		font-size: 0.9em;
+	}
+
+	.share-list-panel {
+		padding: 16px 20px 20px;
+
+		h3 {
+			margin: 0 0 12px;
+			font-size: 1em;
+		}
+	}
+
+	.share-empty {
+		margin: 0;
+		color: var(--colorLink);
+		font-size: 0.9em;
+		line-height: 1.6;
+	}
+
+	.share-item {
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		padding: 12px;
+		margin-bottom: 12px;
+		background-color: var(--bg);
+
+		&.is-revoked {
+			opacity: 0.68;
+		}
+	}
+
+	.share-meta-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		margin-bottom: 10px;
+		font-size: 0.82em;
+		color: var(--colorLink);
+	}
+
+	.share-badge {
+		padding: 3px 8px;
+		border-radius: 999px;
+		font-weight: 700;
+	}
+
+	.share-badge-active {
+		background-color: rgba(22, 163, 74, 0.14);
+		color: #15803d;
+	}
+
+	.share-badge-revoked {
+		background-color: rgba(107, 114, 128, 0.18);
+		color: var(--colorLink);
+	}
+
+	.share-url-row {
+		display: flex;
+		gap: 8px;
+
+		input {
+			min-width: 0;
+			flex: 1;
+			padding: 8px 10px;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background-color: var(--contentBg);
+			color: var(--color);
+			font-size: 0.86em;
+		}
+	}
+
+	.share-copy-button {
+		flex: 0 0 auto;
+		padding: 8px 12px;
+	}
+
+	.share-item-actions {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-top: 10px;
+	}
+
+	.share-danger-button {
+		border: 1px solid var(--errorColor, #dc2626);
+		background: transparent;
+		color: var(--errorColor, #dc2626);
+		border-radius: 8px;
+		padding: 7px 12px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.share-copied-hint {
+		font-size: 0.85em;
+		color: #15803d;
+		font-weight: 700;
+	}
+}
+
+@media (max-width: 600px) {
+	.share-dialog-overlay {
+		padding: 0;
+
+		.share-dialog {
+			width: 100%;
+			max-height: 100vh;
+			height: 100%;
+			border-radius: 0;
+		}
+
+		.share-url-row {
+			flex-direction: column;
+
+			.share-copy-button {
+				width: 100%;
+			}
+		}
+	}
+}

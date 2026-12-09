@@ -103,8 +103,14 @@ func HandleBookmarkArchiveFile(deps model.Dependencies, c model.WebContext) {
 		return
 	}
 
-	resourcePath := c.Request().PathValue("path")
+	ServeBookmarkArchiveFile(deps, c, bookmark, c.Request().PathValue("path"), true)
+}
 
+// ServeBookmarkArchiveFile reads one resource from a bookmark WARC archive and
+// writes it to the response. The cacheControlsLong flag preserves the existing
+// immutable behavior for authenticated internal routes; public share routes use
+// no-store so revocation cannot be masked by a shared browser cache.
+func ServeBookmarkArchiveFile(deps model.Dependencies, c model.WebContext, bookmark *model.BookmarkDTO, resourcePath string, cacheControlsLong bool) {
 	archive, err := deps.Domains().Archiver().GetBookmarkArchive(bookmark)
 	if err != nil {
 		deps.Logger().WithError(err).Error("error opening archive")
@@ -129,10 +135,15 @@ func HandleBookmarkArchiveFile(deps model.Dependencies, c model.WebContext) {
 	shioriUUID := uuid.NewV5(uuid.NamespaceURL, model.ShioriURLNamespace)
 	etag := fmt.Sprintf("W/%s", uuid.NewV5(shioriUUID, fmt.Sprintf("%x-%x-%x", bookmark.ID, resourcePath, len(content))))
 
-	c.ResponseWriter().Header().Set("Etag", etag)
-	c.ResponseWriter().Header().Set("Cache-Control", "max-age=31536000")
-	c.ResponseWriter().Header().Set("Content-Encoding", "gzip")
-	c.ResponseWriter().Header().Set("Content-Type", resourceContentType)
+	headers := c.ResponseWriter().Header()
+	headers.Set("Etag", etag)
+	if cacheControlsLong {
+		headers.Set("Cache-Control", "max-age=31536000")
+	} else {
+		headers.Set("Cache-Control", "no-store")
+	}
+	headers.Set("Content-Encoding", "gzip")
+	headers.Set("Content-Type", resourceContentType)
 	c.ResponseWriter().WriteHeader(http.StatusOK)
 	c.ResponseWriter().Write(content)
 }

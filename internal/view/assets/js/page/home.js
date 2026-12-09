@@ -66,6 +66,7 @@ var template = `
             @tag-clicked="bookmarkTagClicked"
             @edit="showDialogEdit"
             @delete="showDialogDelete"
+            @share="showShareDialog"
             @generate-ebook="ebookGenerate"
             @update="showDialogUpdateCache">
         </bookmark-item>
@@ -85,11 +86,13 @@ var template = `
         </a>
     </custom-dialog>
     <custom-dialog v-bind="dialog"/>
+    <share-dialog ref="shareDialog"></share-dialog>
 </div>`;
 
 import paginationBox from "../component/pagination.js";
 import bookmarkItem from "../component/bookmark.js";
 import customDialog from "../component/dialog.js";
+import shareDialog from "../component/share-dialog.js";
 import basePage from "./base.js";
 import EventBus from "../component/eventBus.js";
 import {
@@ -108,6 +111,7 @@ export default {
 		bookmarkItem,
 		paginationBox,
 		customDialog,
+		shareDialog,
 	},
 	data() {
 		return {
@@ -522,6 +526,14 @@ export default {
 				},
 			});
 		},
+		showShareDialog(item) {
+			if (!item || typeof item.id !== "number") return;
+			const bookmark = this.bookmarks.find((book) => book.ID === item.id);
+			if (bookmark && this.$refs.shareDialog) {
+				this.$refs.shareDialog.open(bookmark);
+			}
+		},
+
 		showDialogEdit(item) {
 			// Check the item
 			if (typeof item !== "object") return;

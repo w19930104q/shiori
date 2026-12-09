@@ -568,6 +568,7 @@ func HandleCreateBookmark(deps model.Dependencies, c model.WebContext) {
 	if err := middleware.RequireLoggedInAdmin(deps, c); err != nil {
 		return
 	}
+	account := c.GetAccount()
 
 	// Parse request payload
 	var payload createBookmarkPayload
@@ -593,6 +594,7 @@ func HandleCreateBookmark(deps model.Dependencies, c model.WebContext) {
 		URL:     payload.URL,
 		Title:   payload.Title,
 		Excerpt: payload.Excerpt,
+		OwnerID: model.Ptr(account.ID),
 	}
 
 	// Set Public field if provided, otherwise default to 0 (internal)

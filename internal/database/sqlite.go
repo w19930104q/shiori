@@ -64,6 +64,7 @@ var sqliteMigrations = []migration{
 	newFileMigration("0.3.0", "0.4.0", "sqlite/0002_denormalize_content"),
 	newFileMigration("0.4.0", "0.5.0", "sqlite/0003_uniq_id"),
 	newFileMigration("0.5.0", "0.6.0", "sqlite/0004_created_time"),
+	newFileMigration("0.6.0", "0.7.0", "sqlite/0005_shares"),
 }
 
 // SQLiteDatabase is implementation of Database interface
@@ -220,8 +221,8 @@ func (db *SQLiteDatabase) SaveBookmarks(ctx context.Context, create bool, bookma
 		// Prepare statement
 
 		stmtInsertBook, err := tx.PreparexContext(ctx, `INSERT INTO bookmark
-			(url, title, excerpt, author, public, modified_at, has_content, created_at)
-			VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+			(url, title, excerpt, author, public, owner_id, modified_at, has_content, created_at)
+			VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
 		if err != nil {
 			return fmt.Errorf("failed to prepare insert book statement: %w", err)
 		}
@@ -297,7 +298,7 @@ func (db *SQLiteDatabase) SaveBookmarks(ctx context.Context, create bool, bookma
 			if create {
 				book.CreatedAt = modifiedTime
 				err = stmtInsertBook.QueryRowContext(ctx,
-					book.URL, book.Title, book.Excerpt, book.Author, book.Public, book.ModifiedAt, hasContent, book.CreatedAt).Scan(&book.ID)
+					book.URL, book.Title, book.Excerpt, book.Author, book.Public, book.OwnerID, book.ModifiedAt, hasContent, book.CreatedAt).Scan(&book.ID)
 			} else {
 				_, err = stmtUpdateBook.ExecContext(ctx,
 					book.URL, book.Title, book.Excerpt, book.Author, book.Public, book.ModifiedAt, hasContent, book.ID)
@@ -401,6 +402,7 @@ func (db *SQLiteDatabase) GetBookmarks(ctx context.Context, opts model.DBGetBook
 		b.excerpt,
 		b.author,
 		b.public,
+		b.owner_id,
 		b.created_at,
 		b.modified_at,
 		b.has_content
@@ -762,7 +764,7 @@ func (db *SQLiteDatabase) GetBookmark(ctx context.Context, id int, url string) (
 	// Create the main query builder for bookmark data
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(
-		"b.id", "b.url", "b.title", "b.excerpt", "b.author", "b.public", "b.modified_at",
+		"b.id", "b.url", "b.title", "b.excerpt", "b.author", "b.public", "b.owner_id", "b.modified_at",
 		"bc.content", "bc.html", "b.has_content", "b.created_at")
 	sb.From("bookmark b")
 	sb.JoinWithOption(sqlbuilder.LeftJoin, "bookmark_content bc", "bc.docid = b.id")
@@ -785,7 +787,7 @@ func (db *SQLiteDatabase) GetBookmark(ctx context.Context, id int, url string) (
 	err := db.ReaderDB().GetContext(ctx, &book, query, args...)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return book, false, nil
+			return model.BookmarkDTO{}, false, nil
 		}
 		return book, false, fmt.Errorf("failed to get bookmark: %w", err)
 	}

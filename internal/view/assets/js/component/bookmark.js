@@ -23,6 +23,9 @@ var template = `
 			{{hostnameURL}}
 		</a>
 		<template v-if="!editMode && menuVisible">
+			<a title="Create public share link" @click="shareBookmark">
+				<i class="fas fa-fw fa-share-alt"></i>
+			</a>
 			<a title="Edit bookmark" @click="editBookmark">
 				<i class="fas fa-fw fa-pencil-alt"></i>
 			</a>
@@ -120,6 +123,9 @@ export default {
 		},
 		deleteBookmark() {
 			this.$emit("delete", this.eventItem);
+		},
+		shareBookmark() {
+			this.$emit("share", this.eventItem);
 		},
 		updateBookmark() {
 			this.$emit("update", this.eventItem);

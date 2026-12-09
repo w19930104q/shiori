@@ -42,6 +42,7 @@ func GetTestConfigurationAndDependencies(t *testing.T, ctx context.Context, logg
 	deps.Domains().SetArchiver(domains.NewArchiverDomain(deps))
 	deps.Domains().SetAuth(domains.NewAuthDomain(deps))
 	deps.Domains().SetBookmarks(domains.NewBookmarksDomain(deps))
+	deps.Domains().SetShares(domains.NewSharesDomain(deps))
 	deps.Domains().SetStorage(domains.NewStorageDomain(deps, afero.NewBasePathFs(afero.NewOsFs(), cfg.Storage.DataDir)))
 	deps.Domains().SetTags(domains.NewTagsDomain(deps))
 

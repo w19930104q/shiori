@@ -33,6 +33,7 @@ type domains struct {
 	auth      model.AuthDomain
 	accounts  model.AccountsDomain
 	bookmarks model.BookmarksDomain
+	shares    model.ShareDomain
 	archiver  model.ArchiverDomain
 	storage   model.StorageDomain
 	tags      model.TagsDomain
@@ -44,6 +45,8 @@ func (d *domains) Accounts() model.AccountsDomain               { return d.accou
 func (d *domains) SetAccounts(accounts model.AccountsDomain)    { d.accounts = accounts }
 func (d *domains) Bookmarks() model.BookmarksDomain             { return d.bookmarks }
 func (d *domains) SetBookmarks(bookmarks model.BookmarksDomain) { d.bookmarks = bookmarks }
+func (d *domains) Shares() model.ShareDomain                    { return d.shares }
+func (d *domains) SetShares(shares model.ShareDomain)           { d.shares = shares }
 func (d *domains) Archiver() model.ArchiverDomain               { return d.archiver }
 func (d *domains) SetArchiver(archiver model.ArchiverDomain)    { d.archiver = archiver }
 func (d *domains) Storage() model.StorageDomain                 { return d.storage }

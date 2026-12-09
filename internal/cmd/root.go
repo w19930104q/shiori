@@ -108,6 +108,7 @@ func initShiori(ctx context.Context, cmd *cobra.Command) (*config.Config, *depen
 	dependencies.Domains().SetAccounts(domains.NewAccountsDomain(dependencies))
 	dependencies.Domains().SetArchiver(domains.NewArchiverDomain(dependencies))
 	dependencies.Domains().SetBookmarks(domains.NewBookmarksDomain(dependencies))
+	dependencies.Domains().SetShares(domains.NewSharesDomain(dependencies))
 	dependencies.Domains().SetStorage(domains.NewStorageDomain(dependencies, afero.NewBasePathFs(afero.NewOsFs(), cfg.Storage.DataDir)))
 	dependencies.Domains().SetTags(domains.NewTagsDomain(dependencies))
 

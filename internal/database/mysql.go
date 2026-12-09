@@ -68,6 +68,7 @@ var mysqlMigrations = []migration{
 	newFileMigration("0.8.2", "0.8.3", "mysql/0008_set_modified_at_equal_created_at"),
 	newFileMigration("0.8.3", "0.8.4", "mysql/0009_index_for_created_at"),
 	newFileMigration("0.8.4", "0.8.5", "mysql/0010_index_for_modified_at"),
+	newFuncMigration("0.8.5", "0.8.6", migrateMySQLShares),
 }
 
 // MySQLDatabase is implementation of Database interface
@@ -138,8 +139,8 @@ func (db *MySQLDatabase) SaveBookmarks(ctx context.Context, create bool, bookmar
 	if err := db.withTx(ctx, func(tx *sqlx.Tx) error {
 		// Prepare statement
 		stmtInsertBook, err := tx.Preparex(`INSERT INTO bookmark
-			(url, title, excerpt, author, public, content, html, modified_at, created_at)
-			VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+			(url, title, excerpt, author, public, owner_id, content, html, modified_at, created_at)
+			VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return errors.WithStack(err)
 		}
@@ -207,7 +208,7 @@ func (db *MySQLDatabase) SaveBookmarks(ctx context.Context, create bool, bookmar
 				var res sql.Result
 				res, err = stmtInsertBook.ExecContext(ctx,
 					book.URL, book.Title, book.Excerpt, book.Author,
-					book.Public, book.Content, book.HTML, book.ModifiedAt, book.CreatedAt)
+					book.Public, book.OwnerID, book.Content, book.HTML, book.ModifiedAt, book.CreatedAt)
 				if err == nil {
 					var bookID int64
 					bookID, err = res.LastInsertId()
@@ -300,6 +301,7 @@ func (db *MySQLDatabase) GetBookmarks(ctx context.Context, opts model.DBGetBookm
 		`excerpt`,
 		`author`,
 		`public`,
+		`owner_id`,
 		`created_at`,
 		`modified_at`,
 		`content <> "" as has_content`}
@@ -576,7 +578,7 @@ func (db *MySQLDatabase) GetBookmark(ctx context.Context, id int, url string) (m
 	// Create the main query builder for bookmark data
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(
-		"id", "url", "title", "excerpt", "author", `public`, "modified_at",
+		"id", "url", "title", "excerpt", "author", `public`, "owner_id", "modified_at",
 		"content", "html", "created_at", "has_content")
 	sb.From("bookmark")
 
@@ -597,7 +599,7 @@ func (db *MySQLDatabase) GetBookmark(ctx context.Context, id int, url string) (m
 	err := db.ReaderDB().GetContext(ctx, &book, query, args...)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return book, false, nil
+			return model.BookmarkDTO{}, false, nil
 		}
 		return book, false, fmt.Errorf("failed to get bookmark: %w", err)
 	}

@@ -21,6 +21,8 @@ type DomainDependencies interface {
 	SetAccounts(accounts AccountsDomain)
 	Bookmarks() BookmarksDomain
 	SetBookmarks(bookmarks BookmarksDomain)
+	Shares() ShareDomain
+	SetShares(shares ShareDomain)
 	Archiver() ArchiverDomain
 	SetArchiver(archiver ArchiverDomain)
 	Storage() StorageDomain

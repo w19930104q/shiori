@@ -104,6 +104,22 @@ type DB interface {
 
 	// BookmarkExists checks if a bookmark with the given ID exists in the database
 	BookmarkExists(ctx context.Context, bookmarkID int) (bool, error)
+
+	// CreateShare persists a new public share and returns the stored record.
+	CreateShare(ctx context.Context, share *Share) (*Share, error)
+
+	// GetShareByID fetches a share by its primary key.
+	GetShareByID(ctx context.Context, id int64) (*Share, bool, error)
+
+	// GetShareByToken fetches a share by its unguessable public token.
+	GetShareByToken(ctx context.Context, token string) (*Share, bool, error)
+
+	// ListShares lists shares matching the supplied filters.
+	ListShares(ctx context.Context, opts DBListSharesOptions) ([]Share, error)
+
+	// RevokeShare atomically marks an active share as revoked. It returns true
+	// when this call changed the row from active to revoked.
+	RevokeShare(ctx context.Context, id int64) (bool, error)
 }
 
 // DBOrderMethod is the order method for getting bookmarks

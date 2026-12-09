@@ -64,6 +64,15 @@ definitions:
     required:
     - url
     type: object
+  api_v1.createSharePayload:
+    properties:
+      expires_at:
+        type: string
+      expires_in_seconds:
+        type: integer
+      password:
+        type: string
+    type: object
   api_v1.deleteBookmarksPayload:
     properties:
       ids:
@@ -221,6 +230,8 @@ definitions:
         type: string
       modifiedAt:
         type: string
+      owner_id:
+        type: integer
       public:
         type: integer
       tags:
@@ -241,6 +252,15 @@ definitions:
       total:
         type: integer
     type: object
+  model.PaginatedResponse-model_ShareDTO:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.ShareDTO'
+        type: array
+      total:
+        type: integer
+    type: object
   model.PaginatedResponse-model_TagDTO:
     properties:
       items:
@@ -249,6 +269,33 @@ definitions:
         type: array
       total:
         type: integer
+    type: object
+  model.ShareDTO:
+    properties:
+      Active:
+        type: boolean
+      BookmarkID:
+        type: integer
+      BookmarkTitle:
+        type: string
+      CreatedAt:
+        type: string
+      ExpiresAt:
+        type: string
+      HasPassword:
+        type: boolean
+      ID:
+        type: integer
+      OwnerID:
+        type: integer
+      RevokedAt:
+        type: string
+      Token:
+        type: string
+      URL:
+        type: string
+      UpdatedAt:
+        type: string
     type: object
   model.TagDTO:
     properties:
@@ -693,6 +740,104 @@ paths:
       summary: Get readable version of bookmark.
       tags:
       - Bookmarks
+  /api/v1/bookmarks/{id}/shares:
+    get:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Maximum items (1-500)
+        in: query
+        name: limit
+        type: integer
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PaginatedResponse-model_ShareDTO'
+        "401":
+          description: Authentication required
+        "403":
+          description: Not allowed to manage this bookmark
+        "404":
+          description: Bookmark not found
+      security:
+      - ApiKeyAuth: []
+      summary: List shares for a bookmark.
+      tags:
+      - Bookmark Shares
+    post:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Share options
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/api_v1.createSharePayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ShareDTO'
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+      security:
+      - ApiKeyAuth: []
+      summary: Create a public share for a bookmark.
+      tags:
+      - Bookmark Shares
+  /api/v1/bookmarks/{id}/shares/{shareId}:
+    delete:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Share ID
+        in: path
+        name: shareId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ShareDTO'
+        "401":
+          description: Authentication required
+        "403":
+          description: Not allowed to revoke this share
+        "404":
+          description: Share not found
+      security:
+      - ApiKeyAuth: []
+      summary: Revoke a share for a bookmark.
+      tags:
+      - Bookmark Shares
   /api/v1/bookmarks/{id}/tags:
     delete:
       parameters:
@@ -825,6 +970,61 @@ paths:
       summary: Update Cache and Ebook on server.
       tags:
       - Bookmarks
+  /api/v1/shares:
+    get:
+      parameters:
+      - description: Filter by bookmark ID
+        in: query
+        name: bookmark_id
+        type: integer
+      - description: Maximum items (1-500)
+        in: query
+        name: limit
+        type: integer
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PaginatedResponse-model_ShareDTO'
+        "401":
+          description: Authentication required
+      security:
+      - ApiKeyAuth: []
+      summary: List shares visible to the current account.
+      tags:
+      - Bookmark Shares
+  /api/v1/shares/{id}:
+    delete:
+      parameters:
+      - description: Share ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ShareDTO'
+        "401":
+          description: Authentication required
+        "403":
+          description: Not allowed to revoke this share
+        "404":
+          description: Share not found
+      security:
+      - ApiKeyAuth: []
+      summary: Revoke a share by ID.
+      tags:
+      - Bookmark Shares
   /api/v1/system/info:
     get:
       description: Get general system information like Shiori version, database, and
