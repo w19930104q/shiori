@@ -259,9 +259,10 @@ func (db *PGDatabase) SaveBookmarks(ctx context.Context, create bool, bookmarks 
 						t.ID = int(tagID64)
 					}
 
-					if _, err := stmtInsertBookTag.ExecContext(ctx, tag.ID, book.ID); err != nil {
-						return errors.WithStack(err)
-					}
+				}
+
+				if _, err := stmtInsertBookTag.ExecContext(ctx, tag.ID, book.ID); err != nil {
+					return errors.WithStack(err)
 				}
 
 				newTags = append(newTags, t)

@@ -50,6 +50,9 @@ type DB interface {
 	// GetBookmark fetches bookmark based on its ID or URL.
 	GetBookmark(ctx context.Context, id int, url string) (BookmarkDTO, bool, error)
 
+	// GetBookmarksByURLs fetches bookmarks matching any of the submitted URLs.
+	GetBookmarksByURLs(ctx context.Context, urls []string) (map[string]BookmarkDTO, error)
+
 	// CreateAccount saves new account in database
 	CreateAccount(ctx context.Context, a Account) (*Account, error)
 

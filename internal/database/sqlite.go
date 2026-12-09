@@ -371,9 +371,10 @@ func (db *SQLiteDatabase) SaveBookmarks(ctx context.Context, create bool, bookma
 						t.ID = int(tagID64)
 					}
 
-					if _, err := stmtInsertBookTag.ExecContext(ctx, tag.ID, book.ID); err != nil {
-						return fmt.Errorf("failed to execute bookmark tag statement: %w", err)
-					}
+				}
+
+				if _, err := stmtInsertBookTag.ExecContext(ctx, tag.ID, book.ID); err != nil {
+					return fmt.Errorf("failed to execute bookmark tag statement: %w", err)
 				}
 
 				newTags = append(newTags, t)
