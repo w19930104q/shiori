@@ -64,6 +64,10 @@ type BookmarksDomain interface {
 	CreateBookmark(ctx context.Context, bookmark Bookmark) (*BookmarkDTO, error)
 	UpdateBookmark(ctx context.Context, bookmark Bookmark) (*BookmarkDTO, error)
 	DeleteBookmarks(ctx context.Context, ids []int) error
+	CreateHighlight(ctx context.Context, highlight Highlight) (*Highlight, error)
+	GetHighlights(ctx context.Context, bookmarkID int) ([]Highlight, error)
+	UpdateHighlightStatuses(ctx context.Context, bookmarkID int, items ...HighlightStatusItem) error
+	DeleteHighlight(ctx context.Context, bookmarkID, highlightID int) error
 }
 
 type AuthDomain interface {

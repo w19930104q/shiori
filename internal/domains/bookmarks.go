@@ -2,9 +2,14 @@ package domains
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/go-shiori/shiori/internal/core"
 	"github.com/go-shiori/shiori/internal/database"
@@ -307,6 +312,93 @@ func (d *BookmarksDomain) DeleteBookmarks(ctx context.Context, ids []int) error 
 		}
 	}
 
+	return nil
+}
+
+func normalizeHighlightText(value string) string {
+	return strings.Join(strings.Fields(value), " ")
+}
+
+// CreateHighlight stores a text quote anchor. The normalized anchor hash gives
+// concurrent requests for the same selection an idempotent database key.
+func (d *BookmarksDomain) CreateHighlight(ctx context.Context, highlight model.Highlight) (*model.Highlight, error) {
+	if highlight.BookmarkID <= 0 {
+		return nil, model.ErrBookmarkInvalidID
+	}
+
+	highlight.Text = normalizeHighlightText(highlight.Text)
+	highlight.Anchor.Text = normalizeHighlightText(highlight.Anchor.Text)
+	highlight.Anchor.Prefix = normalizeHighlightText(highlight.Anchor.Prefix)
+	highlight.Anchor.Suffix = normalizeHighlightText(highlight.Anchor.Suffix)
+	highlight.Anchor.ParagraphText = normalizeHighlightText(highlight.Anchor.ParagraphText)
+	highlight.Anchor.LocationLabel = strings.TrimSpace(highlight.Anchor.LocationLabel)
+
+	if highlight.Text == "" || highlight.Anchor.Text == "" || highlight.Anchor.ParagraphText == "" ||
+		highlight.Anchor.ParagraphHash == "" || highlight.Text != highlight.Anchor.Text ||
+		highlight.Anchor.StartOffset < 0 || highlight.Anchor.EndOffset < highlight.Anchor.StartOffset {
+		return nil, fmt.Errorf("%w: text and paragraph anchor are required", model.ErrInvalidHighlight)
+	}
+
+	exists, err := d.BookmarkExists(ctx, highlight.BookmarkID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, model.ErrBookmarkNotFound
+	}
+
+	hashInput := strings.Join([]string{
+		strconv.Itoa(highlight.BookmarkID),
+		highlight.Anchor.ParagraphHash,
+		highlight.Anchor.Prefix,
+		highlight.Anchor.Text,
+		highlight.Anchor.Suffix,
+	}, "\x00")
+	hash := sha256.Sum256([]byte(hashInput))
+	highlight.AnchorHash = hex.EncodeToString(hash[:])
+	highlight.Status = model.HighlightStatusActive
+	highlight.CreatedAt = time.Now().UTC().Format(model.DatabaseDateFormat)
+
+	saved, err := d.deps.Database().CreateBookmarkHighlight(ctx, highlight)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create highlight: %w", err)
+	}
+	return saved, nil
+}
+
+func (d *BookmarksDomain) GetHighlights(ctx context.Context, bookmarkID int) ([]model.Highlight, error) {
+	if bookmarkID <= 0 {
+		return nil, model.ErrBookmarkInvalidID
+	}
+	highlights, err := d.deps.Database().GetBookmarkHighlights(ctx, bookmarkID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get highlights: %w", err)
+	}
+	return highlights, nil
+}
+
+func (d *BookmarksDomain) UpdateHighlightStatuses(ctx context.Context, bookmarkID int, items ...model.HighlightStatusItem) error {
+	if bookmarkID <= 0 || len(items) == 0 {
+		return nil
+	}
+	for _, item := range items {
+		if item.ID <= 0 || !model.ValidHighlightStatus(item.Status) {
+			return model.ErrInvalidHighlightStatus
+		}
+	}
+	if err := d.deps.Database().UpdateBookmarkHighlightStatus(ctx, bookmarkID, items...); err != nil {
+		return fmt.Errorf("failed to update highlight statuses: %w", err)
+	}
+	return nil
+}
+
+func (d *BookmarksDomain) DeleteHighlight(ctx context.Context, bookmarkID, highlightID int) error {
+	if bookmarkID <= 0 || highlightID <= 0 {
+		return model.ErrBookmarkInvalidID
+	}
+	if err := d.deps.Database().DeleteBookmarkHighlight(ctx, bookmarkID, highlightID); err != nil {
+		return fmt.Errorf("failed to delete highlight: %w", err)
+	}
 	return nil
 }
 

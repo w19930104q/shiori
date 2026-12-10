@@ -104,6 +104,11 @@ type DB interface {
 
 	// BookmarkExists checks if a bookmark with the given ID exists in the database
 	BookmarkExists(ctx context.Context, bookmarkID int) (bool, error)
+
+	CreateBookmarkHighlight(ctx context.Context, highlight Highlight) (*Highlight, error)
+	GetBookmarkHighlights(ctx context.Context, bookmarkID int) ([]Highlight, error)
+	UpdateBookmarkHighlightStatus(ctx context.Context, bookmarkID int, items ...HighlightStatusItem) error
+	DeleteBookmarkHighlight(ctx context.Context, bookmarkID, highlightID int) error
 }
 
 // DBOrderMethod is the order method for getting bookmarks

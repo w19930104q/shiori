@@ -216,6 +216,26 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 		api_v1.HandleUpdateBookmarkData,
 		globalMiddleware...,
 	))
+	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/highlights", ToHTTPHandler(deps,
+		api_v1.HandleListBookmarkHighlights,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("POST /api/v1/bookmarks/{id}/highlights", ToHTTPHandler(deps,
+		api_v1.HandleCreateBookmarkHighlight,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("PATCH /api/v1/bookmarks/{id}/highlights/status", ToHTTPHandler(deps,
+		api_v1.HandleUpdateBookmarkHighlightStatuses,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/highlights/export", ToHTTPHandler(deps,
+		api_v1.HandleExportBookmarkHighlights,
+		globalMiddleware...,
+	))
+	s.mux.HandleFunc("DELETE /api/v1/bookmarks/{id}/highlights/{highlightId}", ToHTTPHandler(deps,
+		api_v1.HandleDeleteBookmarkHighlight,
+		globalMiddleware...,
+	))
 	s.mux.HandleFunc("PUT /api/v1/bookmarks/bulk/tags", ToHTTPHandler(deps,
 		api_v1.HandleBulkUpdateBookmarkTags,
 		globalMiddleware...,

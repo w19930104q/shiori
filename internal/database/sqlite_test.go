@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/go-shiori/shiori/internal/model"
@@ -72,4 +73,79 @@ func testSqliteGetBookmarksWithDash(t *testing.T) {
 	assert.NoError(t, err, "Get bookmarks should not fail")
 	assert.Len(t, results, 1, "results should contain one item")
 	assert.Equal(t, savedBookmark.ID, results[0].ID, "bookmark should be the one saved")
+}
+
+func TestSqliteBookmarkHighlights(t *testing.T) {
+	ctx := context.TODO()
+	db, err := sqliteTestDatabaseFactory(t, ctx)
+	require.NoError(t, err)
+
+	bookmark := model.BookmarkDTO{
+		Bookmark: model.Bookmark{
+			URL:   "https://example.com/highlight-test",
+			Title: "Highlight test",
+		},
+	}
+	savedBookmarks, err := db.SaveBookmarks(ctx, true, bookmark)
+	require.NoError(t, err)
+	bookmarkID := savedBookmarks[0].ID
+
+	highlight := model.Highlight{
+		BookmarkID: bookmarkID,
+		Text:       "important sentence",
+		AnchorHash: "anchor-1",
+		Status:     model.HighlightStatusActive,
+		CreatedAt:  "2026-01-01 00:00:00",
+		Anchor: model.HighlightAnchor{
+			Text:          "important sentence",
+			ParagraphText: "an important sentence in a paragraph",
+			ParagraphHash: "paragraph-hash",
+			StartOffset:   3,
+			EndOffset:     21,
+			LocationLabel: "p",
+		},
+	}
+
+	created, err := db.CreateBookmarkHighlight(ctx, highlight)
+	require.NoError(t, err)
+	require.NotZero(t, created.ID)
+
+	duplicate, err := db.CreateBookmarkHighlight(ctx, highlight)
+	require.NoError(t, err)
+	require.Equal(t, created.ID, duplicate.ID)
+
+	var waitGroup sync.WaitGroup
+	for i := 0; i < 10; i++ {
+		waitGroup.Add(1)
+		go func() {
+			defer waitGroup.Done()
+			_, concurrencyErr := db.CreateBookmarkHighlight(ctx, highlight)
+			assert.NoError(t, concurrencyErr)
+		}()
+	}
+	waitGroup.Wait()
+
+	highlights, err := db.GetBookmarkHighlights(ctx, bookmarkID)
+	require.NoError(t, err)
+	require.Len(t, highlights, 1)
+	require.Equal(t, "important sentence", highlights[0].Anchor.Text)
+
+	err = db.UpdateBookmarkHighlightStatus(ctx, bookmarkID, model.HighlightStatusItem{
+		ID:     created.ID,
+		Status: model.HighlightStatusInvalid,
+	})
+	require.NoError(t, err)
+
+	highlights, err = db.GetBookmarkHighlights(ctx, bookmarkID)
+	require.NoError(t, err)
+	require.Equal(t, model.HighlightStatusInvalid, highlights[0].Status)
+
+	err = db.DeleteBookmarkHighlight(ctx, bookmarkID, created.ID)
+	require.NoError(t, err)
+	highlights, err = db.GetBookmarkHighlights(ctx, bookmarkID)
+	require.NoError(t, err)
+	require.Empty(t, highlights)
+
+	err = db.DeleteBookmarkHighlight(ctx, bookmarkID, created.ID)
+	require.ErrorIs(t, err, model.ErrNotFound)
 }

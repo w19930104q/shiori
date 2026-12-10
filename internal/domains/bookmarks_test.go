@@ -216,6 +216,54 @@ func TestBookmarkDomain(t *testing.T) {
 	})
 }
 
+func TestHighlightDomainIdempotency(t *testing.T) {
+	ctx := context.Background()
+	logger := logrus.New()
+	_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+	domain := domains.NewBookmarksDomain(deps)
+
+	bookmark := testutil.GetValidBookmark()
+	savedBookmarks, err := deps.Database().SaveBookmarks(ctx, true, *bookmark)
+	require.NoError(t, err)
+
+	anchor := model.HighlightAnchor{
+		Text:          "important text",
+		ParagraphText: "this contains important text",
+		ParagraphHash: "paragraph-hash",
+		StartOffset:   16,
+		EndOffset:     30,
+		LocationLabel: "p",
+	}
+	first, err := domain.CreateHighlight(ctx, model.Highlight{
+		BookmarkID: savedBookmarks[0].ID,
+		Text:       anchor.Text,
+		Anchor:     anchor,
+	})
+	require.NoError(t, err)
+
+	second, err := domain.CreateHighlight(ctx, model.Highlight{
+		BookmarkID: savedBookmarks[0].ID,
+		Text:       "  important   text ",
+		Anchor:     anchor,
+	})
+	require.NoError(t, err)
+	require.Equal(t, first.ID, second.ID)
+
+	highlights, err := domain.GetHighlights(ctx, savedBookmarks[0].ID)
+	require.NoError(t, err)
+	require.Len(t, highlights, 1)
+
+	err = domain.UpdateHighlightStatuses(ctx, savedBookmarks[0].ID, model.HighlightStatusItem{
+		ID:     first.ID,
+		Status: model.HighlightStatusInvalid,
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, domain.DeleteHighlight(ctx, savedBookmarks[0].ID, first.ID))
+	err = domain.DeleteHighlight(ctx, savedBookmarks[0].ID, first.ID)
+	require.ErrorIs(t, err, model.ErrNotFound)
+}
+
 func TestBookmarksDomain_SearchBookmarks(t *testing.T) {
 	ctx := context.Background()
 	logger := logrus.New()
